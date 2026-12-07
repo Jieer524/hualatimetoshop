@@ -1,6 +1,6 @@
 # Development plan
 
-Status: phases 0 through 6 are implemented locally. The hosted database migrations and Edge Functions were deployed on 2026-12-07. The retention cron, Vault entries, and VAPID keys are configured. Cloudflare Workers static-asset packaging passes a local dry run, but the connected GitHub repository does not yet contain the app code. Publishing, the sender contact URI, notification cron activation, and real device checks remain in Phase 8.
+Status: phases 0 through 6 are implemented locally. The hosted database migrations and Edge Functions, Cloudflare Workers site, Vault entries, VAPID keys, and scheduled jobs are deployed. A real closed-app notification and two-device workflow remain in Phase 8.
 
 ## Phase 0: Resolve defaults and operational limits
 
@@ -86,7 +86,7 @@ Status: phases 0 through 6 are implemented locally. The hosted database migratio
 
 ## Phase 8: Deployment and verification
 
-**Status: in progress.** All five hosted migrations are recorded as applied, a dry run reports no pending migrations, and both Edge Functions are active. A hosted `snapshot` request for a nonexistent household returned the expected 404, the browser preflight accepted `content-type, apikey`, and the scheduler rejected a call without its secret. These checks did not create household data or send a push. The retention cron is active, and Vault secrets and VAPID keys are present. The first Cloudflare build failed because its copied GitHub repository contained no Vite app and `wrangler deploy` had no static assets. A local `wrangler deploy --dry-run` now builds and packages the app successfully. The notification cron is paused until its contact URI is set and the static app is hosted. Real-device verification remains pending.
+**Status: in progress.** All five hosted migrations are recorded as applied, a dry run reports no pending migrations, and both Edge Functions are active. A hosted `snapshot` request for a nonexistent household returned the expected 404, the browser preflight accepted `content-type, apikey`, and the scheduler rejected a call without its secret. The retention cron is active, and Vault secrets and VAPID keys are present. The first Cloudflare build failed because its copied GitHub repository contained no Vite app. Commit `229bf31` added the app and Wrangler build configuration to `Jieer524/hualatimetoshop`; Workers Builds succeeded and the production URL serves the app, service worker, manifest, and icon. `VAPID_SUBJECT` uses that HTTPS URL. A direct authorized sender call returned `200` with zero subscribers, and the notification cron was reactivated. These checks did not create household data or send a push. Scheduled execution, real-device delivery, and two-device workflows remain to verify.
 
 - Deploy the static app, Supabase migrations, Edge Functions, cron jobs, and secrets.
 - Test from at least two real devices and browsers, including a supported iPhone Home Screen installation if iPhone support is required.

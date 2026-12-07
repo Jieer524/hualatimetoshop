@@ -15,7 +15,7 @@ Checked on 2026-12-05. This records the original planning choices. The Supabase 
 | Recipients | Every subscribed device in the household | No personal accounts exist to select recipients by member. |
 | Reminder time | 09:00 household-local time on the predicted date | No advance warning in version 1. Late sends are marked overdue. |
 | Reminder guarantee | Best effort | Supabase Free can pause, and device push delivery is conditional. |
-| Static host | Cloudflare Pages was the initial plan; the actual project uses Workers static assets | Both can host a built PWA. The Workers deployment is not yet live. |
+| Static host | Cloudflare Pages was the initial plan; the actual project uses Workers static assets | The PWA is now live on the free `workers.dev` address. |
 | Database region | Singapore (`ap-southeast-1`) was the initial plan; the actual project is in Sydney (`ap-southeast-2`) | Project region affects network latency, not the household timezone. Moving regions later requires a new project and migration. |
 
 The earlier request to use a household name without sign-in is treated as acceptance of its stated collision and unrestricted-edit risk. These defaults are practical first-version choices; the user may change them before implementation or service creation.
@@ -44,6 +44,6 @@ The earlier request to use a household name without sign-in is treated as accept
 
 ## Remaining prerequisites, not product-design blockers
 
-- Complete the existing Cloudflare Workers deployment. Its copied GitHub repository needs the app files before the build can succeed.
+- Verify a real closed-app notification and two-device sync on the deployed Cloudflare Workers site.
 - Obtain real Android, desktop, and (if required) iPhone devices for closed-app push testing.
 - Document who will monitor Supabase's pause warning emails and resume the project. Those emails go to the service owner, not to TimeToShop household members.

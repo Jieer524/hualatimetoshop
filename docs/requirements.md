@@ -121,7 +121,7 @@ TimeToShop is a simple mobile-friendly web app for a few people to track a share
 - Alert timing: 09:00 local time on the predicted date, with no advance warning.
 - Item alert switch: on for a newly created item, independently changeable afterward.
 - Access: household name only, with the collision and unrestricted-edit risk accepted for this version.
-- Static host: Cloudflare Workers static assets, configured locally but not yet published. The existing Supabase project is in `ap-southeast-2` (Sydney); household dates and reminder timing still use `Asia/Kuala_Lumpur`.
+- Static host: Cloudflare Workers static assets, live at `hualatimetoshop.jieer524.workers.dev`. The existing Supabase project is in `ap-southeast-2` (Sydney); household dates and reminder timing still use `Asia/Kuala_Lumpur`.
 
 Details, evidence, and operational consequences are in [Phase 0 decisions](phase-0-decisions.md). These defaults can be revised before implementation if the household needs different behavior.
 

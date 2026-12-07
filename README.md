@@ -2,7 +2,7 @@
 
 TimeToShop is a mobile-friendly shared household purchase tracker with next-date estimates, device reminders, and portable purchase history.
 
-Phases 0–6 are implemented locally. The five migrations and both Edge Functions are deployed to the hosted Supabase project. The hosted household API passed a read-only smoke check on 2026-12-07. The retention job is active. Push keys are provisioned, but the sender contact URI and static app hosting are pending; the notification job is paused until push setup is complete. Without `VITE_SUPABASE_URL`, the app stays in a local preview mode where selecting a household only remembers its name on this device.
+Phases 0–6 are implemented locally. The five migrations and both Edge Functions are deployed to the hosted Supabase project. The app is live at [hualatimetoshop.jieer524.workers.dev](https://hualatimetoshop.jieer524.workers.dev/). The hosted household API and no-subscriber push sender passed smoke checks on 2026-12-07, and both scheduled jobs are active. A real closed-app notification and two-device workflow still need verification. Without `VITE_SUPABASE_URL`, the app stays in a local preview mode where selecting a household only remembers its name on this device.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ The production build goes to `dist/`. Its PWA manifest and custom push service w
 
 The current Cloudflare project uses Workers Builds and static assets. [wrangler.jsonc](wrangler.jsonc) runs `npm run build` during its existing `npx wrangler deploy` command, serves `dist`, and supports direct links to app routes. `.node-version` pins Node.js 24.22.1. The three `VITE_` values in `.env.production` are public browser settings; no Supabase secret or VAPID private key belongs there. The ignored `.env.local` and `.env.vapid.local` files stay on this machine.
 
-Cloudflare's first build cloned `Jieer524/TimeToShop` into a new connected repository, `Jieer524/hualatimetoshop`. That copied repository still contains only the initial planning commit. Push the reviewed app files to the connected repository, or reconnect Workers Builds to the original repository, before retrying. The `name` in `wrangler.jsonc` must match the Worker name shown in Cloudflare. `npx wrangler deploy --dry-run` locally verifies the build and asset packaging without publishing.
+Cloudflare's first build cloned `Jieer524/TimeToShop` into the connected repository, `Jieer524/hualatimetoshop`. The app was pushed to that repository's `main` branch, and Workers Builds reported a successful production deployment. Future deploys use this repository. The `name` in `wrangler.jsonc` matches the Worker name. `npx wrangler deploy --dry-run` locally verifies the build and asset packaging without publishing.
 
 ## Local shared backend
 
@@ -66,7 +66,7 @@ The API physically removes expired purchases when a household is opened or read.
 
 ## Push setup for deployment
 
-One VAPID key pair has been generated with `npm run generate:vapid`. Its public key is in ignored `.env.local` and the hosted `VAPID_PUBLIC_KEY` secret; the private key is in the hosted `VAPID_PRIVATE_KEY` secret and ignored `.env.vapid.local` backup. Keep the backup private and out of Git. Set `VAPID_SUBJECT` to a reachable `https:` URL or contact `mailto:` URL you control. This is the sender's contact, not a household member's credential. The browser also needs `VITE_SUPABASE_URL`. A key rotation invalidates existing device subscriptions, so keep the pair stable and re-enable reminders on devices after a rotation.
+One VAPID key pair has been generated with `npm run generate:vapid`. Its public key is in ignored `.env.local`, public `.env.production`, and the hosted `VAPID_PUBLIC_KEY` secret; the private key is in the hosted `VAPID_PRIVATE_KEY` secret and ignored `.env.vapid.local` backup. Keep the backup private and out of Git. `VAPID_SUBJECT` is the live HTTPS app URL, which identifies this sender without collecting a household member's contact details. A key rotation invalidates existing device subscriptions, so keep the pair stable and re-enable reminders on devices after a rotation.
 
 Both Edge Functions are deployed with JWT verification disabled as configured in `supabase/config.toml`; the scheduler function independently requires the project secret key in the `apikey` header. To redeploy, pass the shared Deno import map explicitly to the hosted bundler:
 
@@ -74,7 +74,7 @@ Both Edge Functions are deployed with JWT verification disabled as configured in
 npx supabase functions deploy household-api notify-due --remote=qjnctbbsmbontnuogufh --no-verify-jwt --use-api --import-map supabase/functions/deno.json --yes
 ```
 
-The hosted Supabase Vault now has `project_url` (the project URL) and `secret_key` (its secret API key). The 15-minute `timetoshop-notify-due` cron was created before these values existed and has been paused. Once `VAPID_SUBJECT` is set and the static app is hosted, rerun [schedule-notify-due.sql](supabase/schedule-notify-due.sql) in the hosted SQL editor to reactivate it. Verify the cron job and `net` responses in Supabase after activation. Never paste the secret into the public app or commit it. Supabase's `pg_net` temporarily places the decrypted key in its request queue while dispatching the job; restrict database access accordingly.
+The hosted Supabase Vault has `project_url` (the project URL) and `secret_key` (its secret API key). The 15-minute `timetoshop-notify-due` cron is active through [schedule-notify-due.sql](supabase/schedule-notify-due.sql). A direct authorized call to the sender returned `200` with zero subscribers. Check the first scheduled `cron.job_run_details` entry and `net` response after activation, then test a real opted-in device. Never paste the secret into the public app or commit it. Supabase's `pg_net` temporarily places the decrypted key in its request queue while dispatching the job; restrict database access accordingly.
 
 Each device must enable reminders from Settings after selecting a household. Permission is requested only from that button. Switching household reassigns that device's subscription; changing language updates its message locale. The server sends one due or overdue message per item, predicted date, and subscribed device from 09:00 household time. A failure can retry up to three times with a 30-minute lease; an accepted send is marked sent. Push services and operating systems can still delay or suppress delivery, and a failure after a push service accepts a message but before the database records it may create a duplicate on retry. Closed-app delivery needs hosted HTTPS and a real opted-in device for final verification. A paused free Supabase project cannot run its cron until it resumes.
 
