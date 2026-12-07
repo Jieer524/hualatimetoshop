@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">TimeToShop</title>
+  <rect width="256" height="256" rx="56" fill="#103c38"/>
+  <path d="M67 87h122l-10 111H77L67 87Z" fill="#f8faf8"/>
+  <path d="M97 88V69c0-19 14-33 31-33s31 14 31 33v19" fill="none" stroke="#f8faf8" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="128" cy="141" r="29" fill="none" stroke="#e5a65d" stroke-width="10"/>
+  <path d="M128 122v19l14 9" fill="none" stroke="#e5a65d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

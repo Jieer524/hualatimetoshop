@@ -1,6 +1,6 @@
 # Import and export format
 
-Status: proposed version 1 format. The implementation must validate this schema before accepting a file.
+Status: version 1 JSON and CSV import/export are implemented locally in Phase 6. Hosted deployment remains pending.
 
 ## JSON household backup
 
@@ -36,18 +36,20 @@ Use UTF-8 JSON with a top-level `formatVersion`. Export only purchases still ins
 }
 ```
 
-`priceMinor: null` means no price. `priceMinor: 0` is an entered zero price. The `exportingDevice` block is optional and importing it should ask before changing the current device's language. Push subscriptions and delivery logs are not included: they are device-specific operational data and cannot be restored usefully from a file.
+`priceMinor: null` means no price. `priceMinor: 0` is an entered zero price. The `exportingDevice` block is optional; importing does not change the current device's language. Push subscriptions and delivery logs are not included: they are device-specific operational data and cannot be restored usefully from a file.
 
 ### JSON import behavior
 
 1. Read and validate the whole file before changing the database. Reject unsupported `formatVersion` values with a useful message.
-2. Validate references, dates, prices, currency, timezone, lengths, and file size. Ignore no unknown fields silently; either reject them or list them in the preview.
+2. Validate references, dates, prices, currency, timezone, lengths, and the 2 MB file limit. Unknown fields are rejected. Files may contain at most 1,000 items and 5,000 purchases.
 3. Display the source household name and the current destination. Require confirmation if they differ. The destination household name does not change.
 4. Preview new, exact duplicate, likely duplicate, invalid, and expired purchases. Existing IDs identify exact duplicates. Same item/date/price with a different ID is only a likely duplicate and requires a choice.
-5. Default to merge. Preserve stable IDs where possible, map item IDs to the destination items, and apply the accepted records in one database transaction.
+5. Merge only. Source IDs are stored separately from internal destination IDs, map item IDs by normalized name, and apply the accepted records in one database transaction. An existing item keeps its current alert setting. A new item receives the file's alert setting.
 6. A replace option, if implemented, needs a separate explicit confirmation and a pre-replacement export prompt.
 
-Export followed by import into an empty household must reproduce every portable household field. Importing the same file twice must not create duplicate purchases.
+Export followed by import into an empty household with the same currency and time zone reproduces items, alert settings, and purchases. The destination keeps its own name. Importing the same file twice does not create duplicate purchases.
+
+The first version uses the destination household's currency and time zone. A JSON backup with a different currency or time zone is blocked, because silently changing the unit of existing prices would be unsafe. The destination name is never changed. Imports do not replace records or change this device's language.
 
 ## CSV purchase import
 
@@ -60,7 +62,7 @@ Rice,2026-12-04,
 ```
 
 - `item` and `date` are required; `price` is optional.
-- Dates are `YYYY-MM-DD` unless the user maps and explicitly confirms another detected format. Ambiguous dates must not be guessed.
+- Dates must be `YYYY-MM-DD`; ambiguous date formats are rejected rather than guessed.
 - Price is a nonnegative decimal in the destination household currency; a blank price is missing, not zero.
 - Offer column mapping and a row preview before import. Show invalid, expired, and potential duplicate rows.
 - CSV does not carry item alert settings, household settings, or push subscriptions. Use JSON for a full backup.

@@ -1,0 +1,7 @@
+project_id = "time-to-shop"
+
+[functions.household-api]
+verify_jwt = false
+
+[functions.notify-due]
+verify_jwt = false

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+supabase/.temp/
+supabase/.branches/
+coverage/
+.env
+.env.*
+!.env.example
+!.env.production
+*.local
+.DS_Store
+Thumbs.db

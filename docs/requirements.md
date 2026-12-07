@@ -1,6 +1,6 @@
 # Requirements and constraints
 
-Status: proposed specification, 2026-12-05. This document records the agreed features and the remaining implementation assumptions. It does not authorize deployment.
+Status: version 1 specification, updated 2026-12-07. Phases 0–6 are implemented locally. The hosted database and Edge Functions are deployed; static hosting and live push verification are pending.
 
 ## Goal and scope
 
@@ -55,13 +55,13 @@ TimeToShop is a simple mobile-friendly web app for a few people to track a share
 
 ### R4. Alerts
 
-1. Every item has an alert on/off switch shared by the household. Changing it must not modify purchase records.
+1. Every item has an alert on/off switch shared by the household. Changing it must not modify purchase records. New items start with the switch on; each device must still opt in to system notifications.
 2. Each device separately opts in to system notifications. A device that declines permission can still see due items in the app.
-3. On the predicted date, a scheduled backend check attempts one push per item per subscribed device. Delivery records prevent duplicate attempts for the same predicted date.
+3. On the predicted date, a scheduled backend check attempts one push per item per subscribed device. Delivery records prevent repeated sends after a successful acknowledgment and permit bounded retries after failures.
 4. The notification names the item and predicted date. If a retained purchase has a price, include the most recent known price labeled **last recorded price**; omit price otherwise.
 5. Show due and overdue items in the app, including when a push was missed. A new purchase or disabled alert removes the item from future push runs until its state warrants a new reminder.
 6. Notification text follows the subscribed device's English or Chinese setting.
-7. The initial assumed send time is 09:00 in the household timezone. A delayed job may send a late notification, labeled overdue when appropriate.
+7. The first-version send time is 09:00 in the household timezone. A delayed job may send a late notification, labeled overdue when appropriate.
 
 ### R5. Retention
 
@@ -74,11 +74,12 @@ TimeToShop is a simple mobile-friendly web app for a few people to track a share
 ### R6. Import and export
 
 1. Export a versioned JSON file containing every portable household field: household name, currency, timezone, items, item alert settings, and retained purchases. Include the exporting device's language preference as optional metadata.
-2. Import that same JSON schema into the current household, with a preview of new, duplicate, invalid, and expired rows. Confirm a household-name mismatch before importing.
-3. Default to merging. Exact stable-ID duplicates are skipped; likely duplicates from different IDs are shown for review. An optional replace operation requires a separate explicit confirmation.
+2. Import that same JSON schema into the current household, with a preview of new, duplicate, conflicting, and expired rows. Invalid files are blocked with an error. Confirm a household-name mismatch before importing.
+3. Imports merge with existing records. Exact stable-ID duplicates are skipped; likely duplicates from different IDs are shown for review. Version 1 does not offer replacement.
 4. CSV import accepts purchase rows with item, date, and optional price. Provide column mapping and a preview. CSV cannot restore item alert settings.
 5. Validate size, structure, dates, prices, and references on the server. Apply an accepted import atomically, so a failed import does not leave half the records.
-6. Device push subscriptions are not portable and must be re-enabled after import.
+6. Device push subscriptions are not portable. Importing into another deployment or device requires opting in there; importing into an existing household does not remove its subscriptions.
+7. The destination retains its household name, currency, and timezone. Currency or timezone mismatch blocks import because no conversion is implemented.
 
 ### R7. Languages and usability
 
@@ -105,21 +106,26 @@ TimeToShop is a simple mobile-friendly web app for a few people to track a share
 ## Constraints and precautions
 
 - **No privacy boundary:** the household name is an identifier, not a secret or authentication mechanism. Do not enter sensitive information. API validation and rate limiting reduce misuse but cannot establish ownership.
-- **Free Supabase availability:** free projects may pause after low activity. Sync, scheduled cleanup, and closed-app pushes cannot run during a pause. The app must show the service error and catch up on due items after service resumes. This is not a reliable alarm service.
+- **Free Supabase availability:** free projects may pause after low activity. Sync, scheduled cleanup, and closed-app pushes cannot run during a pause. The app must show the service error and catch up on due items after service resumes. This is a best-effort reminder, not a reliable alarm service.
 - **Push permission and platform support:** each device must grant permission. On iPhone, Web Push requires the web app to be added to the Home Screen. Device settings, connectivity, and platform delivery can delay or suppress notifications.
 - **No accidental secret exposure:** the privileged Supabase key and Web Push private key stay in server-side secrets. Direct anonymous access to database tables is denied; public requests go through validated Edge Functions. This protects infrastructure, but does not make a household private.
 - **One currency per household:** switching currency changes the display unit for existing amounts unless conversion is implemented. The first version should require confirmation before changing it and must not silently convert historical prices.
 - **Backups:** JSON exports are the user's portable backup. Free-plan database backup availability and quotas should be rechecked before deployment.
 
-## Assumptions awaiting confirmation
+## First-version defaults and decisions
 
-- Default currency: MYR.
-- Default timezone: `Asia/Kuala_Lumpur`.
-- Second language: Simplified Chinese (`zh-CN`).
+- Currency: MYR for version 1. Changing it requires a later migration and a clear policy for existing prices.
+- Timezone: `Asia/Kuala_Lumpur` for version 1. Changing it requires a later migration and a clear policy for stored purchase dates.
+- Second language: Simplified Chinese (`zh-CN`). Language choice is per device.
 - Alert recipients: every subscribed device in the household.
 - Alert timing: 09:00 local time on the predicted date, with no advance warning.
+- Item alert switch: on for a newly created item, independently changeable afterward.
+- Access: household name only, with the collision and unrestricted-edit risk accepted for this version.
+- Static host: Cloudflare Workers static assets, configured locally but not yet published. The existing Supabase project is in `ap-southeast-2` (Sydney); household dates and reminder timing still use `Asia/Kuala_Lumpur`.
 
-## Primary documentation to recheck at implementation
+Details, evidence, and operational consequences are in [Phase 0 decisions](phase-0-decisions.md). These defaults can be revised before implementation if the household needs different behavior.
+
+## Primary documentation to recheck before deployment
 
 - [Supabase free-project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 - [Supabase scheduled Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
